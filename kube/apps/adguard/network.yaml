@@ -1,0 +1,74 @@
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguardhome-ui
+  namespace: default
+spec:
+  selector:
+    app: adguardhome
+  ports:
+  - name: http
+    port: 80
+    targetPort: 8000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: adguard-dns
+  namespace: default
+spec:
+  selector:
+    app: adguardhome
+  type: ClusterIP
+  ports:
+  - name: dns-udp
+    port: 53
+    protocol: UDP
+    targetPort: 53
+  - name: dns-tcp
+    port: 53
+    protocol: TCP
+    targetPort: 53
+---
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: strip-adguard
+  namespace: default
+spec:
+  stripPrefix:
+    prefixes:
+      - /adguard
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: adguard-prefix
+  namespace: default
+spec:
+  entryPoints:
+    - web
+  routes:
+  - match: PathPrefix(`/adguard`)
+    kind: Rule
+    middlewares:
+    - name: strip-adguard
+    services:
+    - name: adguardhome-ui
+      port: 80
+---
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: adguard-root
+  namespace: default
+spec:
+  entryPoints:
+    - web
+  routes:
+  - match: PathPrefix(`/`) && !PathPrefix(`/api`) && !PathPrefix(`/dashboard`) && !PathPrefix(`/adguard`)
+    kind: Rule
+    services:
+    - name: adguardhome-ui
+      port: 80

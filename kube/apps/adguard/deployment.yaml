@@ -1,0 +1,41 @@
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: adguardhome
+  namespace: default
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: adguardhome
+  template:
+    metadata:
+      labels:
+        app: adguardhome
+    spec:
+      hostNetwork: true
+      containers:
+      - name: adguardhome
+        image: adguard/adguardhome:latest
+        ports:
+        - name: dns-udp
+          containerPort: 53
+          protocol: UDP
+        - name: dns-tcp
+          containerPort: 53
+          protocol: TCP
+        - name: admin-gui
+          containerPort: 8000
+        volumeMounts:
+        - name: work
+          mountPath: /opt/adguardhome/work
+        - name: config
+          mountPath: /opt/adguardhome/conf
+      volumes:
+      - name: work
+        persistentVolumeClaim:
+          claimName: adguard-work
+      - name: config
+        persistentVolumeClaim:
+          claimName: adguard-conf
